@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Photography Dashboard — Final (Light Multi-Color)</title>
+<style>
+  :root{
+    --bg:#f6f9ff;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent1: #60a5fa;  /* blue */
+    --accent2: #f472b6;  /* pink */
+    --accent3: #7dd3fc;  /* cyan */
+    --accent4: #a3e635;  /* lime */
+    --radius:12px;
+    --glass: rgba(255,255,255,0.7);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, #fbfdff 0%, #f0f6ff 100%);
+    color: #0f172a;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Layout */
+  .app{max-width:1200px;margin:22px auto;padding:16px;display:grid;grid-template-columns:240px 1fr 320px;gap:16px}
+  .panel{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow: 0 8px 24px rgba(16,24,40,0.06);border:1px solid rgba(16,24,40,0.03)}
+  .card-3d{transition:transform .18s ease, box-shadow .18s ease}
+  .card-3d:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(16,24,40,0.08)}
+
+  /* Sidebar */
+  .sidebar{padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,250,255,0.95));}
+  .brand{display:flex;gap:10px;align-items:center}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(45deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;color:white;font-weight:800;box-shadow:0 6px 18px rgba(96,165,250,0.16)}
+  h3{margin:0;font-size:16px}
+  .small-muted{color:var(--muted);font-size:13px}
+
+  .nav{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .nav button{background:transparent;border:none;padding:10px;border-radius:8px;text-align:left;cursor:pointer;font-weight:600;color:#0f172a}
+  .nav button.active{background:linear-gradient(90deg, rgba(96,165,250,0.12), rgba(244,114,182,0.06));}
+
+  .sidebar .actions{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .btn{padding:10px;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:white;font-weight:700}
+  .btn.ghost{background:transparent;border:1px solid rgba(16,24,40,0.06);color:#0f172a;font-weight:700}
+  .btn.remove{padding:6px; background:#fff; color:#ef4444; border:1px solid #fee2e2; font-weight:700; border-radius:6px;} /* NEW STYLE */
+
+  /* Center main */
+  main{min-height:520px}
+  .header-row{display:flex;justify-content:space-between;align-items:center}
+  .grid-2{display:grid;grid-template-columns:1fr 320px;gap:12px;margin-top:12px}
+
+  /* Catalog */
+  .catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+  .cat-card{padding:12px;border-radius:10px;border:1px solid rgba(16,24,40,0.03);background:linear-gradient(180deg,#fff,#fbfdff)}
+  .pkg-btn{display:block;width:100%;text-align:left;padding:10px;border-radius:8px;border:1px solid rgba(16,24,40,0.04);background:transparent;margin-top:8px;cursor:pointer;font-weight:700}
+
+  /* Invoice builder */
+  .invoice-builder .row{display:flex;gap:8px}
+  .input{padding:10px;border-radius:8px;border:1px solid rgba(16,24,40,0.06);font-size:14px}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid rgba(16,24,40,0.04);font-size:14px}
+  th{background:linear-gradient(90deg,#fbfbff,#fff);font-weight:800}
+  .right{text-align:right}
+
+  /* calendar */
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+  .cal-day{background:#fff;border-radius:8px;padding:8px;min-height:84px;border:1px solid rgba(16,24,40,0.03);position:relative}
+  .cal-day .date{font-weight:800}
+  .cal-sum{position:absolute;bottom:8px;left:8px;font-size:12px;color:var(--accent4);font-weight:700}
+
+  /* analytics canvas */
+  canvas{background:transparent;border-radius:8px}
+
+  /* Right panel */
+  .right-panel .panel{padding:12px}
+
+  /* printable area (hidden in UI; shown only for printing) */
+  #invoicePrintable{display:none}
+
+  /* print rules: show only printable invoice content */
+  @media print{
+    @page { size: A4 portrait; margin: 12mm; }
+    body * { visibility: hidden; }
+    #invoicePrintable, #invoicePrintable * { visibility: visible; }
+    #invoicePrintable { position: absolute; left: 0; top: 0; width: 100%; padding: 8mm; box-sizing: border-box; }
+  }
+
+  /* responsive */
+  @media (max-width:1024px){
+    .app{grid-template-columns:1fr; padding:12px}
+    .grid-2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar panel card-3d">
+    <div class="brand">
+      <div class="logo">IM</div>
+      <div>
+        <h3>Isuru Malshan</h3>
+        <div class="small-muted">Photography</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="main navigation">
+      <button class="active" data-view="dashboard" onclick="switchView(event)">Dashboard</button>
+      <button data-view="packages" onclick="switchView(event)">Packages</button>
+      <button data-view="invoices" onclick="switchView(event)">Invoices</button>
+      <button data-view="calendar" onclick="switchView(event)">Calendar</button>
+      <button data-view="analytics" onclick="switchView(event)">Analytics</button>
+    </nav>
+
+    <div class="actions">
+      <button class="btn" onclick="newInvoice()">+ New Invoice</button>
+      <button class="btn ghost" onclick="exportJSON()">Export Invoices</button>
+      <div class="small-muted" style="margin-top:8px">Tip: click a package in Catalog to add it to the current invoice instantly.</div>
+    </div>
+  </aside>
+
+  <main>
+
+    <section id="dashboard" class="panel view active">
+      <div class="header-row">
+        <div>
+          <h2 style="margin:0">Dashboard</h2>
+          <div class="small-muted">Quick actions, monthly summary and invoices</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small-muted">Total Revenue</div>
+          <div style="font-weight:900;font-size:18px" id="totalRevenue">0 LKR</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel card-3d invoice-builder">
+          <div style="font-weight:900">Quick Invoice Builder</div>
+          <div style="margin-top:8px" class="row">
+            <input id="invNumber" class="input" placeholder="Invoice # (auto)" />
+            <input id="invDate" class="input" type="date" />
+          </div>
+          <div style="margin-top:8px" class="row">
+            <input id="invClient" class="input" placeholder="Client name" />
+          </div>
+          <div style="margin-top:8px" class="row">
+            <select id="selCategory" class="input" onchange="loadSubsFromSelect()"></select>
+            <select id="selSub" class="input"></select>
+            <button class="btn" onclick="addSelectedToInvoice()">Add</button>
+          </div>
+          
+          <div style="margin-top:10px;font-weight:900;font-size:14px">Manual Item Entry</div>
+          <div style="margin-top:4px" class="row">
+            <input id="manDesc" class="input" placeholder="Item Description" style="flex:1" />
+          </div>
+          <div style="margin-top:8px" class="row">
+            <input id="manQty" class="input" type="number" min="1" value="1" placeholder="Qty" style="width:70px" />
+            <input id="manPrice" class="input" type="number" min="0" placeholder="Price (LKR)" style="flex:1" />
+            <button class="btn" onclick="addManualItem()">Add</button>
+          </div>
+          <table id="miniInvTable">
+            <thead><tr><th>Item</th><th style="width:76px">Qty</th><th style="width:120px">Price</th><th class="right">Amount</th><th style="width:60px"></th></tr></thead>
+            <tbody></tbody>
+          </table>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div><button class="btn ghost" onclick="clearCurrentInvoice()">Clear</button></div>
+            <div style="text-align:right">
+              <div class="small-muted">Total Qty: <span id="miniQty">0</span></div>
+              <div style="font-weight:900;font-size:18px">Total: <span id="miniTotal">0</span> LKR</div>
+            </div>
+          </div>
+          
+          <div style="margin-top:10px;text-align:right">
+            <div class="small-muted">Advance Payment:</div>
+            <input id="invAdvance" class="input" type="number" min="0" value="0" style="width:120px;text-align:right" oninput="renderMiniTable()" /> 
+          </div>
+          <div style="margin-top:8px;text-align:right">
+            <div class="small-muted">Due Payment:</div>
+            <div style="font-weight:900;font-size:18px;color:#ef4444" id="miniDue">0 LKR</div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" onclick="saveCurrentInvoice()">Save</button>
+            <button class="btn" onclick="printCurrentInvoice()">Print</button>
+          </div>
+        </div>
+
+        <aside class="panel card-3d">
+          <div style="font-weight:900">Monthly Summary</div>
+          <div class="small-muted" style="margin-top:6px">Select month</div>
+          <select id="monthSelect" class="input" style="margin-top:8px" onchange="renderMonthly()"></select>
+          <div style="margin-top:12px">
+            <div class="small-muted">Month Income</div>
+            <div style="font-weight:900;font-size:20px" id="monthIncome">0 LKR</div>
+          </div>
+
+          <hr style="margin:12px 0">
+          <div class="small-muted">Saved Invoices</div>
+          <div id="savedList" style="margin-top:8px;max-height:220px;overflow:auto"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="packages" class="panel view">
+      <h3 style="margin-top:0">Packages Catalog</h3>
+      <div class="small-muted">Click a package to add to current invoice</div>
+      <div id="catalog" class="catalog"></div>
+    </section>
+
+    <section id="invoices" class="panel view">
+      <h3 style="margin-top:0">All Invoices</h3>
+      <div class="small-muted">Manage saved invoices (load / delete)</div>
+      <table style="margin-top:8px">
+        <thead><tr><th>Invoice #</th><th>Client</th><th>Date</th><th class="right">Total</th><th>Actions</th></tr></thead>
+        <tbody id="allInvBody"></tbody>
+      </table>
+    </section>
+
+    <section id="calendar" class="panel view">
+      <h3 style="margin-top:0">Calendar</h3>
+      <div class="small-muted">Click a date to view invoices</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <button class="btn ghost" onclick="changeCal(-1)">&lt;</button>
+        <div id="calLabel" style="font-weight:900"></div>
+        <button class="btn ghost" onclick="changeCal(1)">&gt;</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+
+      <div style="margin-top:12px">
+        <div class="small-muted">Invoices on selected date</div>
+        <div id="calInvoices" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="analytics" class="panel view">
+      <h3 style="margin-top:0">Analytics</h3>
+      <div class="small-muted">Last 6 months revenue</div>
+      <div style="margin-top:12px"><canvas id="chart" width="720" height="260"></canvas></div>
+    </section>
+
+  </main>
+
+  
+</div>
+
+<div id="invoicePrintable" style="display:none">
+  <div style="background:#fff;padding:12mm;border-radius:6px;color:#000;font-family:Arial,Helvetica,sans-serif" id="printContent">
+    <div style="text-align:center;margin-bottom:8px"><strong>ISURU MALSHAN PHOTOGRAPHY</strong></div>
+    <div style="text-align:center;font-size:12px;margin-bottom:12px">48/2, Kahatapitiya Road, Rockhill, Kegalle • Tel: +94 71 60 81 365</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <div>Invoice #: <span id="pInvNo"></span></div>
+      <div>Date: <span id="pInvDate"></span></div>
+    </div>
+    <div>Bill To: <strong id="pInvClient"></strong></div>
+
+    <table style="width:100%;margin-top:10px;border-collapse:collapse">
+      <thead>
+        <tr><th style="text-align:left;padding:8px;border-bottom:1px solid #ddd">Description</th><th style="width:90px;text-align:right;padding:8px;border-bottom:1px solid #ddd">Qty</th><th style="width:110px;text-align:right;padding:8px;border-bottom:1px solid #ddd">Price</th><th style="width:120px;text-align:right;padding:8px;border-bottom:1px solid #ddd">Amount</th></tr>
+      </thead>
+      <tbody id="pLines"></tbody>
+    </table>
+
+    <div style="margin-top:12px;text-align:right;font-weight:800">Sub Total: <span id="pSubTotal">0</span> LKR</div>
+    
+    <div style="margin-top:4px;text-align:right;border-top:1px dashed #ddd;padding-top:4px;font-size:14px">Advance Payment: <span id="pAdvance">0</span> LKR</div>
+
+    <div style="margin-top:8px;text-align:right;font-weight:800;font-size:16px;color:#ef4444;border-top:2px solid #000;padding-top:4px">DUE AMOUNT: <span id="pDue">0</span> LKR</div>
+    <div style="margin-top:18px;text-align:center;font-size:12px;color:#666">Thank you for your business!</div>
+  </div>
+</div>
+<script>
+/* ---------------- Data from user (packages) ---------------- */
+const PACKS = {
+  "BIRTHDAY SHOOT": { S: {name:'SILVER',desc:'10–15 Edited Images [2 Hours]', price:8000}, G: {name:'GOLD',desc:'15–20 Edited Images [3 Hours]', price:12000}, P:{name:'PLATINUM',desc:'50 Images Full Event Coverage',price:20000} },
+  "COUPLE PHOTOSHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images [2 Hours]',price:10000}, G:{name:'GOLD',desc:'15–20 Edited Images [3 Hours]',price:15000}, P:{name:'PLATINUM',desc:'Unlimited Images [No Time Limit]',price:25000} },
+  "SINGLE PHOTOSHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images [1 Hour]',price:8000}, G:{name:'GOLD',desc:'15–25 Edited Images [2 Hours]',price:10000}, P:{name:'PLATINUM',desc:'25–30 Edited Images [3 Hours]',price:12000} },
+  "ENGAGEMENT PHOTOGRAPHY": { S:{name:'SILVER',desc:'15–25 Edited Images [3 Hours]',price:15000}, G:{name:'GOLD',desc:'40 Edited Images Morning + Function',price:20000}, P:{name:'PLATINUM',desc:'Unlimited Images Morning + Function',price:25000} },
+  "MODEL / FASHION SHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images 1 Outfit 1 Hour',price:8000}, G:{name:'GOLD',desc:'15–20 Edited Images 2 Outfits 3 Hours',price:12000}, P:{name:'PLATINUM',desc:'20–25 Edited Images 3–4 Outfits',price:16000} },
+  "BABY SHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images 2 Hour',price:8000}, G:{name:'GOLD',desc:'15–20 Edited Images 3 Hours',price:10000}, P:{name:'PLATINUM',desc:'20–25 Edited Images 3 Hours',price:12000} },
+  "FAMILY PHOTOSHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images 1 Hour Coverage',price:8000}, G:{name:'GOLD',desc:'15–20 Edited Images 2 Hours',price:10000}, P:{name:'PLATINUM',desc:'20–25 Edited Images 2 Hours Coverage',price:14000} },
+  "PREGNANT SHOOT": { S:{name:'SILVER',desc:'10–15 Edited Images [1 Hour]',price:10000}, G:{name:'GOLD',desc:'15–20 Edited Images [2 Hours]',price:15000}, P:{name:'PLATINUM',desc:'25+ Edited Images [3 Hours]',price:20000} },
+  "SPECIAL EVENTS": { S:{name:'SILVER',desc:'Half Day Coverage [4 Hours]',price:10000}, G:{name:'GOLD',desc:'Full Day Coverage [8 Hours]',price:20000} },
+  "GRADUATION": { I:{name:'INDIVIDUAL',desc:'30 Min session 10-15 images',price:3000}, C:{name:'COUPLE',desc:'45 Min 15-20 images',price:5500}, G:{name:'GROUP',desc:'1 Hour Unlimited',price:10000} }
+};
+
+/* ---------------- State ---------------- */
+let invoices = []; // saved invoices
+// MODIFIED: Added advance and due to the current invoice object
+let current = { number: 'INV' + (Date.now() % 1000000) + Math.floor(Math.random() * 99), client:'', date: (new Date()).toISOString().slice(0,10), lines: [], advance: 0, due: 0 };
+let calDate = new Date();
+
+/* ---------------- Helpers & DOM refs ---------------- */
+const selCategory = document.getElementById('selCategory');
+const selSub = document.getElementById('selSub');
+const catalog = document.getElementById('catalog');
+// ADDED: DOM refs for manual entry
+const manDesc = document.getElementById('manDesc');
+const manPrice = document.getElementById('manPrice');
+const manQty = document.getElementById('manQty');
+
+/* ---------------- Initialization ---------------- */
+function init(){
+  // populate category selects
+  Object.keys(PACKS).forEach(k => {
+    const o = document.createElement('option'); o.value = k; o.textContent = k; selCategory.appendChild(o);
+  });
+  loadSubsFromSelect();
+  renderCatalog();
+  // FIXED: Set default date correctly
+  const today = (new Date()).toISOString().slice(0,10);
+  document.getElementById('invDate').value = today;
+  document.getElementById('invNumber').value = current.number;
+  document.getElementById('invDate').value = current.date;
+  document.getElementById('invAdvance').value = current.advance; // ADDED: Initialize advance input
+  populateMonthSelect();
+  loadPersist();
+  renderSavedList();
+  renderMiniTable();
+  renderHeaderRevenue();
+  renderCalendar();
+  renderChart();
+  renderAllInvoices();
+}
+function switchView(e){
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  const id = e.currentTarget.dataset.view;
+  document.querySelectorAll('main .view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ---------------- Catalog & selection ---------------- */
+function loadSubsFromSelect(){
+  selSub.innerHTML = '';
+  const cat = selCategory.value;
+  const subs = PACKS[cat];
+  for(let key in subs){
+    const s = subs[key];
+    const opt = document.createElement('option'); opt.value = key; opt.textContent = `${s.name} • ${s.desc} • ${s.price} LKR`; opt.dataset.price = s.price;
+    selSub.appendChild(opt);
+  }
+}
+function renderCatalog(){
+  catalog.innerHTML = '';
+  for(let cat in PACKS){
+    const box = document.createElement('div'); box.className = 'cat-card card-3d';
+    const title = document.createElement('h4'); title.textContent = cat; box.appendChild(title);
+    for(let k in PACKS[cat]){
+      const s = PACKS[cat][k];
+      const btn = document.createElement('button'); btn.className = 'pkg-btn';
+      btn.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong><div style="font-size:12px;color:var(--muted)">${s.desc}</div></div><div style="font-weight:900">${s.price.toLocaleString()}</div></div>`;
+      btn.onclick = ()=>{ selCategory.value = cat; loadSubsFromSelect(); selSub.value = k; addSelectedToInvoice(); switchTo('dashboard'); };
+      box.appendChild(btn);
+    }
+    catalog.appendChild(box);
+  }
+}
+
+/* ---------------- Invoice builder actions ---------------- */
+function addSelectedToInvoice(){
+  const cat = selCategory.value;
+  const subKey = selSub.value;
+  const s = PACKS[cat][subKey];
+  if(!s) return;
+  current.lines.push({desc: `${cat} — ${s.name}`, qty:1, price: s.price});
+  renderMiniTable();
+}
+
+// NEW: Function to add a manually entered item
+function addManualItem(){
+    const desc = manDesc.value.trim();
+    const price = Number(manPrice.value);
+    const qty = Number(manQty.value) || 1;
+    
+    if (!desc) {
+        alert("Please enter a description for the manual item.");
+        return;
+    }
+    if (isNaN(price) || price <= 0) {
+        alert("Please enter a valid price for the manual item.");
+        return;
+    }
+    if (qty <= 0) {
+        alert("Quantity must be at least 1.");
+        return;
+    }
+
+    current.lines.push({ desc: desc, qty: qty, price: price });
+    
+    // Clear the manual input fields
+    manDesc.value = '';
+    manPrice.value = '';
+    manQty.value = '1';
+
+    renderMiniTable();
+}
+
+// MODIFIED: Function to calculate Due Payment and update UI
+function renderMiniTable(){
+  const tbody = document.querySelector('#miniInvTable tbody'); tbody.innerHTML = '';
+  let total=0, qty=0;
+  
+  // 1. Calculate Sub Total
+  current.lines.forEach((l, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${l.desc}</td>
+                    <td><input type="number" min="0" value="${l.qty}" style="width:64px" onchange="changeQty(${idx}, this.value)"></td>
+                    <td class="right">${l.price.toLocaleString()}</td>
+                    <td class="right">${(l.qty*l.price).toLocaleString()}</td>
+                    <td><button class="btn remove" onclick="removeItem(${idx})">X</button></td>`;
+    tbody.appendChild(tr);
+    total += l.qty*l.price; qty += Number(l.qty);
+  });
+  
+  // 2. Get Advance and Calculate Due (NEW LOGIC)
+  const advanceInput = document.getElementById('invAdvance');
+  let advance = Number(advanceInput.value) || 0;
+  
+  // Ensure advance doesn't exceed total (to prevent negative due amounts)
+  if (advance > total) {
+      advance = total;
+      advanceInput.value = advance; // Update input field to new clamped value
+  }
+  const due = total - advance;
+  
+  // 3. Update UI (Total, Qty, and Due)
+  document.getElementById('miniTotal').textContent = total.toLocaleString();
+  document.getElementById('miniQty').textContent = qty;
+  document.getElementById('miniDue').textContent = due.toLocaleString(); // NEW UI update
+  
+  // 4. Update Current State
+  current.total = total;
+  current.advance = advance; // Save the final advance amount
+  current.due = due; // Save the calculated due amount
+}
+
+function changeQty(i,v){ 
+    current.lines[i].qty = Number(v)||0; 
+    // FIXED: If quantity is 0, remove the item
+    if (current.lines[i].qty === 0) {
+        removeItem(i);
+    } else {
+        renderMiniTable(); 
+    }
+}
+// ADDED: Function to remove an item line
+function removeItem(index) {
+    current.lines.splice(index, 1);
+    renderMiniTable();
+}
+function clearCurrentInvoice(){ current.lines = []; renderMiniTable(); }
+
+// MODIFIED: Added advance and due clearing
+function newInvoice(){ 
+  // FIXED: Improved unique number generation
+  const today = (new Date()).toISOString().slice(0,10);
+  current = { 
+    number: 'INV' + (Date.now().toString().slice(-8) + Math.floor(Math.random() * 100).toString().padStart(2, '0')), 
+    client:'', 
+    date: today, 
+    lines:[],
+    advance: 0, // ADDED
+    due: 0 // ADDED
+  }; 
+  document.getElementById('invNumber').value = current.number; 
+  document.getElementById('invClient').value = ''; 
+  document.getElementById('invDate').value = current.date; 
+  document.getElementById('invAdvance').value = 0; // ADDED: Clear advance input
+  renderMiniTable(); 
+}
+
+/* ---------------- Save / load / delete invoices ---------------- */
+// MODIFIED: Added call to renderMiniTable() for final calculation before saving
+function saveCurrentInvoice(){
+  // Ensure all calculations (Total, Advance, Due) are final before saving
+  renderMiniTable(); 
+  
+  current.number = document.getElementById('invNumber').value || current.number;
+  current.client = document.getElementById('invClient').value || 'Client';
+  current.date = document.getElementById('invDate').value || (new Date()).toISOString().slice(0,10);
+  
+  // ADDED: Simple validation
+  if (!current.client.trim()) {
+      alert("Please enter a Client name before saving.");
+      return;
+  }
+  if (current.lines.length === 0) {
+      alert("Please add at least one item to the invoice.");
+      return;
+  }
+  
+  // The current.total, current.advance, and current.due are already set correctly by renderMiniTable()
+
+  // Check if invoice number already exists (for editing logic, though not fully implemented)
+  const existingIndex = invoices.findIndex(i => i.number === current.number);
+  
+  if (existingIndex > -1) {
+      // Update existing
+      invoices[existingIndex] = JSON.parse(JSON.stringify(current));
+  } else {
+      // Add new
+      invoices.push(JSON.parse(JSON.stringify(current)));
+  }
+
+  persist();
+  renderSavedList(); renderHeaderRevenue(); renderChart(); renderCalendar(); renderAllInvoices();
+  // reset
+  newInvoice();
+  alert('Invoice saved ✔');
+}
+
+// MODIFIED: Load advance amount when loading invoice
+function loadInvoice(num){
+  const inv = invoices.find(i=> i.number === num);
+  if(!inv) return alert('Invoice not found');
+  current = JSON.parse(JSON.stringify(inv));
+  document.getElementById('invNumber').value = current.number;
+  document.getElementById('invDate').value = current.date;
+  document.getElementById('invClient').value = current.client;
+  document.getElementById('invAdvance').value = current.advance || 0; // ADDED: Load advance
+  renderMiniTable();
+  switchTo('dashboard');
+}
+function deleteInvoice(num){
+  if(!confirm('Delete invoice ' + num + ' ?')) return;
+  invoices = invoices.filter(i=> i.number !== num);
+  persist();
+  renderSavedList(); renderHeaderRevenue(); renderChart(); renderCalendar(); renderAllInvoices();
+}
+
+/* ---------------- Saved UI lists ---------------- */
+function renderSavedList(){
+  const el = document.getElementById('savedList'); el.innerHTML = '';
+  invoices.slice().reverse().forEach(i=>{
+    const d = document.createElement('div'); d.style.padding = '8px'; d.style.borderBottom = '1px dashed rgba(16,24,40,0.04)';
+    d.innerHTML = `<div style="font-weight:900">${i.number} — ${i.client}</div><div class="small-muted">${i.date} • ${ (i.total||0).toLocaleString() } LKR</div><div style="margin-top:6px"><button class="btn" onclick='loadInvoice("${i.number}")'>Load</button> <button class="btn ghost" onclick='deleteInvoice("${i.number}")'>Delete</button></div>`;
+    el.appendChild(d);
+  });
+}
+function renderAllInvoices(){
+  const tbody = document.getElementById('allInvBody'); tbody.innerHTML = '';
+  invoices.slice().reverse().forEach(i=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i.number}</td><td>${i.client}</td><td>${i.date}</td><td class="right">${(i.total||0).toLocaleString()}</td><td><button class="btn" onclick='loadInvoice("${i.number}")'>Open</button> <button class="btn ghost" onclick='deleteInvoice("${i.number}")'>Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------- Calendar ---------------- */
+function renderCalendar(){
+  const grid = document.getElementById('calGrid'); grid.innerHTML = '';
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  const first = new Date(y,m,1), startDay = first.getDay(), days = new Date(y,m+1,0).getDate();
+  document.getElementById('calLabel').textContent = first.toLocaleString(undefined,{month:'long', year:'numeric'});
+  // placeholders
+  for(let i=0;i<startDay;i++){ const ph = document.createElement('div'); ph.className='cal-day'; ph.style.visibility='hidden'; grid.appendChild(ph); }
+  for(let d=1; d<=days; d++){
+    const cell = document.createElement('div'); cell.className='cal-day';
+    cell.innerHTML = `<div class="date">${d}</div><div id="sum-${d}" class="cal-sum"></div>`;
+    cell.onclick = ()=> selectCalDate(d);
+    grid.appendChild(cell);
+  }
+  // fill sums
+  for(let d=1; d<=days; d++){
+    const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const sum = invoices.filter(inv=> inv.date === key).reduce((s,i)=> s + (i.total||0),0);
+    if(sum>0){
+      const el = document.getElementById('sum-'+d); if(el) el.textContent = sum.toLocaleString() + ' LKR';
+    }
+  }
+}
+function changeCal(delta){ calDate = new Date(calDate.getFullYear(), calDate.getMonth()+delta, 1); renderCalendar(); }
+function selectCalDate(d){
+  const key = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const list = invoices.filter(inv=> inv.date === key);
+  const out = document.getElementById('calInvoices'); out.innerHTML = '';
+  if(list.length === 0) out.innerHTML = '<div class="small-muted">No invoices</div>';
+  else list.forEach(i=> out.innerHTML += `<div style="padding:8px;border-bottom:1px dashed rgba(16,24,40,0.04)"><strong>${i.number}</strong> • ${i.client} • ${ (i.total||0).toLocaleString() } LKR</div>`);
+}
+
+/* ---------------- Monthly selectors & analytics ---------------- */
+function populateMonthSelect(){
+  const sel = document.getElementById('monthSelect'); sel.innerHTML = '';
+  const now = new Date();
+  for(let i=0;i<12;i++){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const opt = document.createElement('option'); opt.value = key; opt.textContent = d.toLocaleString(undefined,{month:'long',year:'numeric'});
+    sel.appendChild(opt);
+  }
+  sel.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  renderMonthly();
+}
+function renderMonthly(){
+  const sel = document.getElementById('monthSelect').value;
+  const total = invoices.filter(inv=> inv.date && inv.date.startsWith(sel)).reduce((s,i)=> s + (i.total||0),0);
+  document.getElementById('monthIncome').textContent = total.toLocaleString() + ' LKR';
+}
+function renderHeaderRevenue(){
+  const total = invoices.reduce((s,i)=> s + (i.total||0),0);
+  document.getElementById('totalRevenue').textContent = total.toLocaleString() + ' LKR';
+}
+
+/* ---------------- Chart (simple bar chart) ---------------- */
+function renderChart(){
+  const canvas = document.getElementById('chart'); const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  const now = new Date(); const labels = [], values = [];
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    labels.push(d.toLocaleString(undefined,{month:'short'}));
+    values.push(invoices.filter(inv=> inv.date && inv.date.startsWith(key)).reduce((s,i)=> s + (i.total||0),0));
+  }
+  const w = canvas.width, h = canvas.height, pad = 40; const max = Math.max(...values,1000);
+  const barW = (w - pad*2) / values.length * 0.6;
+  values.forEach((v,i)=>{
+    const bx = pad + i * ((w - pad*2)/values.length) + (((w-pad*2)/values.length) - barW)/2;
+    const bh = (v/max) * (h - pad*2);
+    const by = h - pad;
+    const g = ctx.createLinearGradient(bx, by-bh, bx, by); g.addColorStop(0, '#7dd3fc'); g.addColorStop(1, '#60a5fa');
+    ctx.fillStyle = g; roundRect(ctx, bx, by-bh, barW, bh, 6, true, false);
+    ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.font = '12px system-ui'; ctx.fillText(labels[i], bx + barW/2, h - 10);
+    ctx.font = '11px system-ui'; ctx.fillText(values[i].toLocaleString(), bx + barW/2, by - bh - 8);
+  });
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); if(fill) ctx.fill(); if(stroke) ctx.stroke(); }
+
+/* ---------------- Print logic (invoice-only) ---------------- */
+// MODIFIED: Added Advance and Due fields to printable invoice
+function populatePrintable(){
+  // prefer current lines; if none and invoice number exists in saved, use saved
+  const invNo = document.getElementById('invNumber').value || current.number;
+  const invDate = document.getElementById('invDate').value || current.date;
+  const invClient = document.getElementById('invClient').value || current.client || 'Client';
+  document.getElementById('pInvNo').textContent = invNo;
+  document.getElementById('pInvDate').textContent = invDate;
+  document.getElementById('pInvClient').textContent = invClient;
+  const pLines = document.getElementById('pLines'); pLines.innerHTML = '';
+  let subTotal = 0; // CHANGED: from grand to subTotal
+
+  let linesToRender = current.lines.length ? current.lines : (invoices.find(i=> i.number === invNo) ? invoices.find(i=> i.number === invNo).lines : []);
+  
+  // NEW: Get advance/due from current/saved invoice
+  let invToPrint = invoices.find(i=> i.number === invNo);
+  let advanceToPrint = current.number === invNo ? current.advance : (invToPrint ? invToPrint.advance : 0);
+  let dueToPrint = current.number === invNo ? current.due : (invToPrint ? invToPrint.due : 0);
+
+
+  linesToRender.forEach(l=>{
+    pLines.innerHTML += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${l.desc}</td><td style="text-align:right;padding:8px;border-bottom:1px solid #eee">${l.qty}</td><td style="text-align:right;padding:8px;border-bottom:1px solid #eee">${l.price.toLocaleString()}</td><td style="text-align:right;padding:8px;border-bottom:1px solid #eee">${(l.qty*l.price).toLocaleString()}</td></tr>`;
+    subTotal += l.qty*l.price; // CHANGED: using subTotal
+  });
+
+  // NEW: Display Totals
+  document.getElementById('pSubTotal').textContent = subTotal.toLocaleString();
+  document.getElementById('pAdvance').textContent = (advanceToPrint || 0).toLocaleString();
+  document.getElementById('pDue').textContent = (dueToPrint || (subTotal - advanceToPrint)).toLocaleString();
+  
+  // show printable area briefly (browsers need element present)
+  document.getElementById('invoicePrintable').style.display = 'block';
+  // Print
+  window.print();
+  // Hide printable after small delay
+  setTimeout(()=>{ document.getElementById('invoicePrintable').style.display = 'none'; }, 500);
+}
+function printCurrentInvoice(){ populatePrintable(); }
+
+/* ---------------- Persistence ---------------- */
+function persist(){ try{ localStorage.setItem('photo_invoices_v3', JSON.stringify(invoices)); }catch(e){ console.warn(e); } }
+function loadPersist(){ try{ const raw = localStorage.getItem('photo_invoices_v3'); if(raw){ invoices = JSON.parse(raw); } }catch(e){} }
+
+/* ---------------- Utilities ---------------- */
+function exportJSON(){ const a=document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(invoices,null,2)],{type:'application/json'})); a.download='invoices.json'; a.click(); }
+function switchTo(id){ document.querySelectorAll('main .view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav button').forEach(b=> b.classList.remove('active')); document.querySelector(`[data-view="${id}"]`).classList.add('active'); }
+function switchView(event){ switchTo(event.currentTarget.dataset.view); }
+
+/* ---------------- Boot actions ---------------- */
+loadPersist();
+init();
+
+/* Re-run UI updates on focus */
+window.addEventListener('focus', ()=>{ renderChart(); renderHeaderRevenue(); renderSavedList(); renderCalendar(); renderAllInvoices(); renderMonthly(); persist(); });
+
+</script>
+</body>
+</html>
